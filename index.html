@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BrowserML</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { font-family: ui-sans-serif, system-ui, -apple-system, sans-serif; }
+    textarea { field-sizing: content; min-height: 8rem; }
+  </style>
+</head>
+<body class="bg-gray-50 text-gray-900 min-h-screen antialiased">
+
+  <div class="max-w-2xl mx-auto px-4 py-10">
+
+    <!-- Header -->
+    <header class="mb-8">
+      <h1 class="text-2xl font-semibold tracking-tight">BrowserML</h1>
+      <p class="text-sm text-gray-500 mt-1">
+        Runs entirely in your browser — no server, no API key, no data sent anywhere.
+        Models are downloaded once and cached locally.
+      </p>
+    </header>
+
+    <!-- Task tabs -->
+    <div class="flex gap-1 bg-gray-100 rounded-xl p-1 mb-5" role="tablist">
+      <button class="task-tab flex-1 py-2 px-3 rounded-lg text-sm font-medium transition-all" data-task="summarise">Summarise</button>
+      <button class="task-tab flex-1 py-2 px-3 rounded-lg text-sm font-medium transition-all" data-task="write">Write</button>
+      <button class="task-tab flex-1 py-2 px-3 rounded-lg text-sm font-medium transition-all" data-task="qa">Q&amp;A</button>
+      <button class="task-tab flex-1 py-2 px-3 rounded-lg text-sm font-medium transition-all" data-task="translate">Translate</button>
+    </div>
+
+    <!-- ── Summarise ── -->
+    <div id="panel-summarise" class="task-panel space-y-3">
+      <textarea
+        id="summarise-text"
+        class="w-full p-3 border border-gray-200 rounded-xl text-sm resize-none focus:outline-none focus:ring-2 focus:ring-indigo-400 bg-white"
+        placeholder="Paste a long article or passage here…"
+      ></textarea>
+      <div class="flex items-center gap-3 text-sm text-gray-500">
+        <span class="whitespace-nowrap">Max length</span>
+        <input type="range" id="summarise-length" min="50" max="300" value="150" class="flex-1 accent-indigo-500">
+        <span id="summarise-length-val" class="w-8 text-right tabular-nums">150</span>
+      </div>
+      <button class="example-btn text-xs text-indigo-500 hover:text-indigo-700">Load example text</button>
+    </div>
+
+    <!-- ── Write ── -->
+    <div id="panel-write" class="task-panel hidden space-y-3">
+      <textarea
+        id="write-prompt"
+        class="w-full p-3 border border-gray-200 rounded-xl text-sm resize-none focus:outline-none focus:ring-2 focus:ring-indigo-400 bg-white"
+        placeholder="Start a sentence and the model will continue it…"
+      ></textarea>
+      <div class="flex items-center gap-3 text-sm text-gray-500">
+        <span class="whitespace-nowrap w-20">New tokens</span>
+        <input type="range" id="write-length" min="20" max="250" value="100" class="flex-1 accent-indigo-500">
+        <span id="write-length-val" class="w-8 text-right tabular-nums">100</span>
+      </div>
+      <div class="flex items-center gap-3 text-sm text-gray-500">
+        <span class="whitespace-nowrap w-20">Creativity</span>
+        <input type="range" id="write-temp" min="1" max="100" value="70" class="flex-1 accent-indigo-500">
+        <span id="write-temp-val" class="w-8 text-right tabular-nums">0.70</span>
+      </div>
+      <button class="example-btn text-xs text-indigo-500 hover:text-indigo-700">Load example prompt</button>
+    </div>
+
+    <!-- ── Q&A ── -->
+    <div id="panel-qa" class="task-panel hidden space-y-3">
+      <textarea
+        id="qa-context"
+        class="w-full p-3 border border-gray-200 rounded-xl text-sm resize-none focus:outline-none focus:ring-2 focus:ring-indigo-400 bg-white"
+        placeholder="Paste the passage that contains the answer…"
+      ></textarea>
+      <input
+        id="qa-question"
+        type="text"
+        class="w-full p-3 border border-gray-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400 bg-white"
+        placeholder="Ask a question about the text above…"
+      >
+      <button class="example-btn text-xs text-indigo-500 hover:text-indigo-700">Load example</button>
+    </div>
+
+    <!-- ── Translate ── -->
+    <div id="panel-translate" class="task-panel hidden space-y-3">
+      <select
+        id="translate-lang"
+        class="w-full p-3 border border-gray-200 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-400"
+      >
+        <option value="en-de">English → German</option>
+        <option value="en-fr">English → French</option>
+        <option value="en-es">English → Spanish</option>
+      </select>
+      <textarea
+        id="translate-text"
+        class="w-full p-3 border border-gray-200 rounded-xl text-sm resize-none focus:outline-none focus:ring-2 focus:ring-indigo-400 bg-white"
+        placeholder="Enter English text to translate…"
+      ></textarea>
+      <button class="example-btn text-xs text-indigo-500 hover:text-indigo-700">Load example</button>
+    </div>
+
+    <!-- Run button -->
+    <button
+      id="run-btn"
+      class="mt-4 w-full py-2.5 px-4 bg-indigo-600 hover:bg-indigo-700 disabled:bg-gray-300 disabled:cursor-not-allowed text-white rounded-xl font-medium text-sm transition-colors"
+    >
+      Run ▶
+    </button>
+
+    <!-- Status / Progress -->
+    <div id="status-area" class="mt-5 hidden">
+      <div class="flex items-center justify-between text-xs text-gray-500 mb-1.5">
+        <span id="status-label">Loading model…</span>
+        <span id="progress-pct" class="tabular-nums"></span>
+      </div>
+      <div class="h-1.5 bg-gray-100 rounded-full overflow-hidden">
+        <div id="progress-fill" class="h-full bg-indigo-500 transition-[width] duration-200" style="width:0%"></div>
+      </div>
+      <p id="status-file" class="text-xs text-gray-400 mt-1 truncate"></p>
+      <p class="text-xs text-gray-400 mt-2">
+        First run downloads the model (~85–300 MB). It's cached in your browser for instant reuse.
+      </p>
+    </div>
+
+    <!-- Output -->
+    <div id="output-area" class="mt-5 hidden">
+      <div class="flex items-center justify-between mb-2">
+        <span class="text-xs font-medium text-gray-400 uppercase tracking-widest">Output</span>
+        <span id="output-meta" class="text-xs text-gray-400 tabular-nums"></span>
+      </div>
+      <div
+        id="output-text"
+        class="p-4 bg-white border border-gray-200 rounded-xl text-sm text-gray-800 whitespace-pre-wrap leading-relaxed"
+      ></div>
+      <button id="copy-btn" class="mt-2 text-xs text-indigo-500 hover:text-indigo-700 transition-colors">
+        Copy to clipboard
+      </button>
+    </div>
+
+    <!-- Footer -->
+    <footer class="mt-12 text-xs text-gray-300 text-center">
+      Powered by
+      <a href="https://huggingface.co/docs/transformers.js" class="underline hover:text-gray-500">Transformers.js</a>
+      &nbsp;·&nbsp; Runs 100% client-side
+    </footer>
+
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
