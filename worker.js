@@ -1,4 +1,4 @@
-import { pipeline, env } from 'https://cdn.jsdelivr.net/npm/@xenova/transformers@2/dist/transformers.min.js';
+import { pipeline, env } from 'https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2/dist/transformers.min.js';
 
 env.allowLocalModels = false;
 env.useBrowserCache = true;
@@ -6,7 +6,7 @@ env.useBrowserCache = true;
 const TASK_CONFIG = {
   summarise: { task: 'summarization',        model: 'Xenova/distilbart-cnn-6-6' },
   write:     { task: 'text-generation',      model: 'Xenova/gpt2' },
-  qa:        { task: 'question-answering',   model: 'Xenova/distilbert-base-cased-distilled-squad' },
+  qa:        { task: 'question-answering',   model: 'Xenova/distilbert-base-uncased-distilled-squad' },
 };
 
 const pipes = {};
@@ -44,7 +44,7 @@ self.addEventListener('message', async ({ data: { id, task, inputs, options } })
     switch (task) {
       case 'summarise': {
         const pipe = await getPipe('summarise');
-        const out = await pipe(inputs.text, {
+        const out = await pipe(String(inputs.text), {
           max_length: options.maxLength,
           min_length: Math.min(20, options.maxLength - 10),
         });
@@ -54,11 +54,10 @@ self.addEventListener('message', async ({ data: { id, task, inputs, options } })
 
       case 'write': {
         const pipe = await getPipe('write');
-        const out = await pipe(inputs.prompt, {
+        const out = await pipe(String(inputs.prompt), {
           max_new_tokens: options.maxLength,
           temperature: options.temperature,
           do_sample: options.temperature > 0.01,
-          repetition_penalty: 1.3,
         });
         result = out[0].generated_text;
         break;
@@ -66,7 +65,7 @@ self.addEventListener('message', async ({ data: { id, task, inputs, options } })
 
       case 'qa': {
         const pipe = await getPipe('qa');
-        const out = await pipe(inputs.question, { context: inputs.context });
+        const out = await pipe(String(inputs.question), { context: String(inputs.context) });
         result = out.answer;
         meta = `Confidence: ${(out.score * 100).toFixed(1)}%`;
         break;
@@ -75,7 +74,7 @@ self.addEventListener('message', async ({ data: { id, task, inputs, options } })
       case 'translate': {
         const model = `Xenova/opus-mt-${options.langPair}`;
         const pipe = await getPipe('translate', model);
-        const out = await pipe(inputs.text);
+        const out = await pipe(String(inputs.text));
         result = out[0].translation_text;
         break;
       }
